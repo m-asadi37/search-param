@@ -37,4 +37,8 @@ public class Person extends IdEntity<Long> {
     @SearchParam
     @ManyToOne(cascade = CascadeType.ALL)
     private Home home;
+
+    @SearchParam
+    @Enumerated(EnumType.ORDINAL)
+    private Sex sex;
 }

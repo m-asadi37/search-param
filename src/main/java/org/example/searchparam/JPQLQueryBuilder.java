@@ -89,7 +89,11 @@ public class JPQLQueryBuilder {
         SearchParam.SearchParamType type = annotation.type();
 
         if (value instanceof IdEntity<?> idEntity) {
-            value = idEntity.getId();
+            return idEntity.getId();
+        }
+
+        if (value instanceof Enum<?> e) {
+            return e;
         }
 
         return switch (type) {

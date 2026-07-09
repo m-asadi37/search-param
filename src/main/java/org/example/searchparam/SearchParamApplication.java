@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import org.example.searchparam.test.Home;
 import org.example.searchparam.test.Person;
 import org.example.searchparam.test.PersonRepository;
+import org.example.searchparam.test.Sex;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
@@ -37,6 +38,7 @@ public class SearchParamApplication implements ApplicationRunner {
                 .name("ali").nameSW("al")
                 .age(10).ageGT(9)
                 .home(Home.builder().name("h1").build())
+                .sex(Sex.MALE)
                 .date(LocalDate.now().plusDays(1)).dateGT(LocalDate.now()).build();
         personRepository.save(person);
         jPQLQueryBuilder.buildQuery(entityManager, Person.class, person).getResultList();
