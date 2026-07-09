@@ -36,6 +36,7 @@ public class SearchParamApplication implements ApplicationRunner {
         Person person = Person.builder()
                 .name("ali").nameSW("al")
                 .age(10).ageGT(9)
+                .home(Home.builder().name("h1").build())
                 .date(LocalDate.now().plusDays(1)).dateGT(LocalDate.now()).build();
         personRepository.save(person);
         jPQLQueryBuilder.buildQuery(entityManager, Person.class, person).getResultList();

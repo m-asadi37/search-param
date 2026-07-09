@@ -13,7 +13,7 @@ import java.time.LocalDate;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Person {
+public class Person extends IdEntity<Long> {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,4 +34,7 @@ public class Person {
     @Transient
     private LocalDate dateGT;
 
+    @SearchParam
+    @ManyToOne(cascade = CascadeType.ALL)
+    private Home home;
 }

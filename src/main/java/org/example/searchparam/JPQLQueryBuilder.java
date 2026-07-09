@@ -1,11 +1,10 @@
 package org.example.searchparam;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 import org.example.searchparam.test.IdEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.Query;
 
 import java.lang.reflect.Field;
 import java.util.*;
@@ -64,7 +63,11 @@ public class JPQLQueryBuilder {
      * - Falls back to field name if annotation.key() is empty
      */
     private String resolveKey(SearchParam annotation, Field field) {
-        return StringUtils.hasText(annotation.key()) ? annotation.key() : field.getName();
+        String base = StringUtils.hasText(annotation.key()) ? annotation.key() : field.getName();
+        if (IdEntity.class.isAssignableFrom(field.getType())) {
+            base += ".id";
+        }
+        return base;
     }
 
     /**
@@ -84,6 +87,10 @@ public class JPQLQueryBuilder {
      */
     private Object resolveValue(SearchParam annotation, Object value) {
         SearchParam.SearchParamType type = annotation.type();
+
+        if (value instanceof IdEntity<?> idEntity) {
+            value = idEntity.getId();
+        }
 
         return switch (type) {
             case LIKE -> "%" + value + "%";
