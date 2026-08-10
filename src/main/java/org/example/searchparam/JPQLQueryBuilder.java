@@ -1,37 +1,22 @@
 package org.example.searchparam;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.Query;
 import org.example.searchparam.test.IdEntity;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 import java.lang.reflect.Field;
 import java.util.*;
 
-@Component
-public class JPQLQueryBuilder {
+public final class JPQLQueryBuilder {
 
     private static final String ENTITY_ALIAS = "e";
     private static final String PARAM_PREFIX = "p_";
 
     /**
-     * Builds and prepares a JPQL query with parameters from the search object
-     */
-    public Query buildQuery(EntityManager entityManager, Class<?> entityClass, Object searchObject) {
-        QueryData queryData = buildQueryData(entityClass, searchObject);
-        Query query = entityManager.createQuery(queryData.jpql());
-
-        // Set all parameters
-        queryData.parameters().forEach(query::setParameter);
-
-        return query;
-    }
-
-    /**
      * Builds complete query data (JPQL + parameters)
      */
-    private QueryData buildQueryData(Class<?> entityClass, Object searchObject) {
+    public static QueryData buildQuery(Class<?> entityClass, Object searchObject) {
+        Objects.requireNonNull(entityClass, "entityClass must not be null");
+        Objects.requireNonNull(searchObject, "searchObject must not be null");
+
         StringBuilder jpql = new StringBuilder();
         jpql.append(" FROM ").append(entityClass.getSimpleName())
                 .append(" ").append(ENTITY_ALIAS)
@@ -62,38 +47,33 @@ public class JPQLQueryBuilder {
      * - Uses annotation.key() if provided
      * - Falls back to field name if annotation.key() is empty
      */
-    private String resolveKey(SearchParam annotation, Field field) {
-        String base = StringUtils.hasText(annotation.key()) ? annotation.key() : field.getName();
+    private static String resolveKey(SearchParam annotation, Field field) {
+        String key = (annotation.key() != null && !annotation.key().trim().isEmpty()) ? annotation.key() : field.getName();
         if (IdEntity.class.isAssignableFrom(field.getType())) {
-            base += ".id";
+            key += ".id";
         }
-        return base;
+        return key;
     }
 
     /**
-     * Resolves the parameter name for the query
-     * - Uses the resolved key with a prefix to avoid conflicts
+     * Generates a unique parameter name.
      */
-    private String resolveParamName(Field field) {
-        return PARAM_PREFIX + field.getDeclaringClass().getSimpleName().toLowerCase() + "_" + field.getName().toLowerCase();
+    private static String resolveParamName(Field field) {
+        return PARAM_PREFIX + field.getDeclaringClass().getSimpleName().toLowerCase(Locale.ROOT) + "_" + field.getName().toLowerCase(Locale.ROOT);
     }
 
     /**
-     * Resolves the value based on the operation type
-     * - For LIKE operations: adds wildcards (%)
-     * - For STARTS_WITH: adds suffix wildcard
-     * - For ENDS_WITH: adds prefix wildcard
-     * - For others: returns as-is
+     * Converts the search value based on the operation.
      */
-    private Object resolveValue(SearchParam annotation, Object value) {
+    private static Object resolveValue(SearchParam annotation, Object value) {
         SearchParam.SearchParamType type = annotation.type();
 
         if (value instanceof IdEntity<?> idEntity) {
             return idEntity.getId();
         }
 
-        if (value instanceof Enum<?> e) {
-            return e;
+        if (value instanceof Enum<?>) {
+            return value;
         }
 
         return switch (type) {
@@ -107,7 +87,7 @@ public class JPQLQueryBuilder {
     /**
      * Builds the JPQL condition for a single field
      */
-    private String buildCondition(String key, String paramName, SearchParam.SearchParamType type) {
+    private static String buildCondition(String key, String paramName, SearchParam.SearchParamType type) {
         String fieldPath = ENTITY_ALIAS + "." + key;
 
         return switch (type) {
@@ -118,15 +98,15 @@ public class JPQLQueryBuilder {
             case LESS_THAN -> fieldPath + " < :" + paramName;
             case GREATER_THAN_OR_EQUAL -> fieldPath + " >= :" + paramName;
             case LESS_THAN_OR_EQUAL -> fieldPath + " <= :" + paramName;
-            case IN -> fieldPath + " in (:" + paramName + ")";
-            case NOT_IN -> fieldPath + " not in (:" + paramName + ")";
+            case IN -> fieldPath + " IN (:" + paramName + ")";
+            case NOT_IN -> fieldPath + " NOT IN (:" + paramName + ")";
         };
     }
 
     /**
      * Extracts fields annotated with @SearchParam
      */
-    private List<Field> getAnnotatedFields(Class<?> clazz) {
+    private static List<Field> getAnnotatedFields(Class<?> clazz) {
         List<Field> annotatedFields = new ArrayList<>();
 
         // Process current class and all superclasses
@@ -146,12 +126,12 @@ public class JPQLQueryBuilder {
     /**
      * Safely gets field value, handling accessibility
      */
-    private Object getFieldValue(Field field, Object target) {
+    private static Object getFieldValue(Field field, Object target) {
         try {
             field.setAccessible(true);
             return field.get(target);
         } catch (IllegalAccessException e) {
-            throw new RuntimeException("Failed to access field: " + field.getName(), e);
+            throw new IllegalStateException("Failed to access field: " + field.getName(), e);
         }
     }
 
@@ -161,10 +141,10 @@ public class JPQLQueryBuilder {
      * - Not empty string (trimmed)
      * - For collections: not empty
      */
-    private boolean isValuePresent(Object value) {
+    private static boolean isValuePresent(Object value) {
         return switch (value) {
             case null -> false;
-            case String str -> StringUtils.hasText(str);
+            case String str -> !str.trim().isEmpty();
             case Collection<?> collection -> !collection.isEmpty();
             case Map<?, ?> map -> !map.isEmpty();
             case Object[] array -> array.length > 0;
@@ -173,8 +153,14 @@ public class JPQLQueryBuilder {
     }
 
     /**
-     * Inner class to hold query data
+     * record to hold query data
      */
-    private record QueryData(String jpql, Map<String, Object> parameters) {
+    public record QueryData(String jpql, Map<String, Object> parameters) {
+        public QueryData {
+            parameters = Collections.unmodifiableMap(new LinkedHashMap<>(parameters));
+        }
+    }
+
+    private JPQLQueryBuilder() {
     }
 }

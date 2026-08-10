@@ -1,6 +1,6 @@
 package org.example.searchparam.test;
 
-public abstract class IdEntity<T> {
+public interface IdEntity<T> {
 
-    public abstract T getId();
+    T getId();
 }

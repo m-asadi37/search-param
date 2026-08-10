@@ -1,6 +1,7 @@
 package org.example.searchparam;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 import org.example.searchparam.test.Home;
 import org.example.searchparam.test.Person;
 import org.example.searchparam.test.PersonRepository;
@@ -18,12 +19,10 @@ import java.util.Set;
 public class SearchParamApplication implements ApplicationRunner {
 
     private final PersonRepository personRepository;
-    private final JPQLQueryBuilder jPQLQueryBuilder;
     private final EntityManager entityManager;
 
-    public SearchParamApplication(PersonRepository personRepository, JPQLQueryBuilder jPQLQueryBuilder, EntityManager entityManager) {
+    public SearchParamApplication(PersonRepository personRepository, EntityManager entityManager) {
         this.personRepository = personRepository;
-        this.jPQLQueryBuilder = jPQLQueryBuilder;
         this.entityManager = entityManager;
     }
 
@@ -35,11 +34,16 @@ public class SearchParamApplication implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         Person person = Person.builder()
                 .name("ali").nameSW("al")
-                .age(10).ageGT(9).ageNIN(Set.of(1,2,3))
+                .age(10).ageGT(9).ageNIN(Set.of(1, 2, 3))
                 .home(Home.builder().name("h1").build())
                 .sex(Sex.MALE)
                 .date(LocalDate.now().plusDays(1)).dateGT(LocalDate.now()).build();
         personRepository.save(person);
-        jPQLQueryBuilder.buildQuery(entityManager, Person.class, person).getResultList();
+
+        JPQLQueryBuilder.QueryData q = JPQLQueryBuilder.buildQuery(Person.class, person);
+
+        Query query = entityManager.createQuery(q.jpql());
+        q.parameters().forEach(query::setParameter);
+        query.getResultList().forEach(System.out::println);
     }
 }
