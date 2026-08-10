@@ -40,10 +40,23 @@ public class SearchParamApplication implements ApplicationRunner {
                 .date(LocalDate.now().plusDays(1)).dateGT(LocalDate.now()).build();
         personRepository.save(person);
 
-        JPQLQueryBuilder.QueryData q = JPQLQueryBuilder.buildQuery(Person.class, person);
+        JPQLQueryBuilder.QueryData q = JPQLQueryBuilder.buildQuery(Person.class, person,
+                new Pagination() {
+                    @Override
+                    public int page() {
+                        return 0;
+                    }
+
+                    @Override
+                    public int size() {
+                        return 10;
+                    }
+                });
 
         Query query = entityManager.createQuery(q.jpql());
         q.parameters().forEach(query::setParameter);
+        query.setFirstResult(q.offset());
+        query.setMaxResults(q.limit());
         query.getResultList().forEach(System.out::println);
     }
 }

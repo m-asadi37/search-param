@@ -1,7 +1,5 @@
 package org.example.searchparam;
 
-import org.example.searchparam.test.IdEntity;
-
 import java.lang.reflect.Field;
 import java.util.*;
 
@@ -10,15 +8,25 @@ public final class JPQLQueryBuilder {
     private static final String ENTITY_ALIAS = "e";
     private static final String PARAM_PREFIX = "p_";
 
+    private JPQLQueryBuilder() {
+    }
+
     /**
-     * Builds complete query data (JPQL + parameters)
+     * Builds a JPQL query without pagination.
      */
     public static QueryData buildQuery(Class<?> entityClass, Object searchObject) {
+        return buildQuery(entityClass, searchObject, null);
+    }
+
+    /**
+     * Builds a JPQL query with optional pagination.
+     */
+    public static QueryData buildQuery(Class<?> entityClass, Object searchObject, Pagination pagination) {
         Objects.requireNonNull(entityClass, "entityClass must not be null");
         Objects.requireNonNull(searchObject, "searchObject must not be null");
 
         StringBuilder jpql = new StringBuilder();
-        jpql.append(" FROM ").append(entityClass.getSimpleName())
+        jpql.append("FROM ").append(entityClass.getSimpleName())
                 .append(" ").append(ENTITY_ALIAS)
                 .append(" WHERE 1=1");
 
@@ -39,7 +47,7 @@ public final class JPQLQueryBuilder {
             }
         }
 
-        return new QueryData(jpql.toString(), parameters);
+        return new QueryData(jpql.toString(), parameters, pagination);
     }
 
     /**
@@ -48,7 +56,7 @@ public final class JPQLQueryBuilder {
      * - Falls back to field name if annotation.key() is empty
      */
     private static String resolveKey(SearchParam annotation, Field field) {
-        String key = (annotation.key() != null && !annotation.key().trim().isEmpty()) ? annotation.key() : field.getName();
+        String key = hasText(annotation.key()) ? annotation.key() : field.getName();
         if (IdEntity.class.isAssignableFrom(field.getType())) {
             key += ".id";
         }
@@ -144,7 +152,7 @@ public final class JPQLQueryBuilder {
     private static boolean isValuePresent(Object value) {
         return switch (value) {
             case null -> false;
-            case String str -> !str.trim().isEmpty();
+            case String str -> hasText(str);
             case Collection<?> collection -> !collection.isEmpty();
             case Map<?, ?> map -> !map.isEmpty();
             case Object[] array -> array.length > 0;
@@ -152,15 +160,28 @@ public final class JPQLQueryBuilder {
         };
     }
 
+    private static boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
     /**
      * record to hold query data
      */
-    public record QueryData(String jpql, Map<String, Object> parameters) {
+    public record QueryData(String jpql, Map<String, Object> parameters, Pagination pagination) {
         public QueryData {
             parameters = Collections.unmodifiableMap(new LinkedHashMap<>(parameters));
         }
-    }
 
-    private JPQLQueryBuilder() {
+        public boolean isPaged() {
+            return pagination != null;
+        }
+
+        public int offset() {
+            return pagination == null ? 0 : pagination.offset();
+        }
+
+        public int limit() {
+            return pagination == null ? 0 : pagination.size();
+        }
     }
 }

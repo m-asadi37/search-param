@@ -2,6 +2,7 @@ package org.example.searchparam.test;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.example.searchparam.IdEntity;
 import org.example.searchparam.SearchParam;
 
 import java.time.LocalDate;

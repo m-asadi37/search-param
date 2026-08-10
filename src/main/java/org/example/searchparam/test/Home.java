@@ -2,6 +2,7 @@ package org.example.searchparam.test;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.example.searchparam.IdEntity;
 
 @Entity
 @Table

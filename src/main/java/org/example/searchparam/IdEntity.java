@@ -1,4 +1,4 @@
-package org.example.searchparam.test;
+package org.example.searchparam;
 
 public interface IdEntity<T> {
 
