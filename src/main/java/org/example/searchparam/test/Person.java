@@ -5,6 +5,7 @@ import lombok.*;
 import org.example.searchparam.SearchParam;
 
 import java.time.LocalDate;
+import java.util.Set;
 
 @Entity
 @Table
@@ -28,6 +29,8 @@ public class Person extends IdEntity<Long> {
     private int age;
     @SearchParam(key = "age", type = SearchParam.SearchParamType.GREATER_THAN)
     private int ageGT;
+    @SearchParam(key = "age", type = SearchParam.SearchParamType.NOT_IN)
+    private Set<Integer> ageNIN;
 
     private LocalDate date;
     @SearchParam(key = "date", type = SearchParam.SearchParamType.GREATER_THAN)

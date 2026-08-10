@@ -75,7 +75,7 @@ public class JPQLQueryBuilder {
      * - Uses the resolved key with a prefix to avoid conflicts
      */
     private String resolveParamName(Field field) {
-        return PARAM_PREFIX + field.getName();
+        return PARAM_PREFIX + field.getDeclaringClass().getSimpleName().toLowerCase() + "_" + field.getName().toLowerCase();
     }
 
     /**
@@ -118,6 +118,8 @@ public class JPQLQueryBuilder {
             case LESS_THAN -> fieldPath + " < :" + paramName;
             case GREATER_THAN_OR_EQUAL -> fieldPath + " >= :" + paramName;
             case LESS_THAN_OR_EQUAL -> fieldPath + " <= :" + paramName;
+            case IN -> fieldPath + " in (:" + paramName + ")";
+            case NOT_IN -> fieldPath + " not in (:" + paramName + ")";
         };
     }
 

@@ -11,9 +11,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.data.jpa.repository.support.SimpleJpaRepository;
 
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
+import java.util.Set;
 
 @SpringBootApplication
 public class SearchParamApplication implements ApplicationRunner {
@@ -36,7 +35,7 @@ public class SearchParamApplication implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         Person person = Person.builder()
                 .name("ali").nameSW("al")
-                .age(10).ageGT(9)
+                .age(10).ageGT(9).ageNIN(Set.of(1,2,3))
                 .home(Home.builder().name("h1").build())
                 .sex(Sex.MALE)
                 .date(LocalDate.now().plusDays(1)).dateGT(LocalDate.now()).build();
